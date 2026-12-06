@@ -1,9 +1,9 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ButtonLink, Container, Logo, cx } from "./ui";
 import { InstagramGlyph32, LinkedinGlyph32, MenuOutline18, XmarkOutline18, XTwitterGlyph32 } from "./icons";
 import { footerColumns, legalLinks, mainNav } from "../data/site";
-import { Parallax, onScrollFrame, useLenis } from "../lib/motion";
+import { onScrollFrame, prefersReducedMotion, useLenis } from "../lib/motion";
 import { isValidEmail, sanitizeText } from "../lib/security";
 
 function ScrollManager() {
@@ -199,6 +199,67 @@ function Newsletter() {
   );
 }
 
+/**
+ * [parallax 0.2] oversized wordmark, edge to edge and cropped by the footer bottom.
+ * Font size is measured to fit the footer width exactly (fonts differ slightly in width
+ * between renderers, so a fixed vw size can overflow). Parallax only pushes it DOWN and
+ * it settles at its designed spot when you reach the end of the page, so it can never
+ * ride up over the legal row.
+ */
+function FooterWordmark() {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const [size, setSize] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const text = textRef.current;
+    if (!box || !text) return;
+    const fit = () => {
+      text.style.fontSize = "100px";
+      const w = text.getBoundingClientRect().width;
+      if (w <= 0) return;
+      const next = (100 * box.clientWidth) / w;
+      text.style.fontSize = `${next}px`; // keep DOM in sync even if state is unchanged
+      setSize(next);
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    const ro = new ResizeObserver(fit);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const text = textRef.current;
+    if (!text || prefersReducedMotion()) return;
+    return onScrollFrame(() => {
+      const remaining = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+      const y = Math.min(Math.max(remaining, 0) * 0.2, 120);
+      text.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+    });
+  }, []);
+
+  // Figma: 551.58px type, 52px below the legal row, 312px visible before the crop (ratio 0.566).
+  return (
+    <div
+      ref={boxRef}
+      aria-hidden="true"
+      className="relative mt-10 w-full overflow-hidden select-none lg:mt-[52px]"
+      style={{ height: size ? size * 0.566 : "22vw" }}
+    >
+      <p
+        ref={textRef}
+        data-parallax=""
+        className="font-display absolute top-0 left-1/2 w-max -translate-x-1/2 leading-[0.78] font-semibold tracking-[-0.06em] whitespace-nowrap text-orange"
+        style={{ fontSize: size ?? "38vw", visibility: size ? "visible" : "hidden" }}
+      >
+        halden
+      </p>
+    </div>
+  );
+}
+
 function Footer() {
   const socials = [
     { label: "Halden on X", Icon: XTwitterGlyph32 },
@@ -265,14 +326,7 @@ function Footer() {
         </div>
       </Container>
 
-      {/* [parallax 0.2] oversized wordmark, cropped by the footer's bottom edge */}
-      <div aria-hidden="true" className="relative mt-10 h-[22vw] select-none lg:mt-[52px]">
-        <Parallax speed={0.2} max={160} className="absolute inset-x-0 top-0">
-          <p className="font-display text-center text-[38.3vw] leading-[0.78] font-semibold tracking-[-0.06em] whitespace-nowrap text-orange">
-            halden
-          </p>
-        </Parallax>
-      </div>
+      <FooterWordmark />
     </footer>
   );
 }
