@@ -34,10 +34,15 @@ function Nav() {
   }, [open, lenis]);
 
   return (
+    <>
     <header
       className={cx(
         "sticky top-0 z-50 transition-[background-color,box-shadow,backdrop-filter] duration-500",
-        scrolled ? "bg-cream/80 shadow-[0_1px_0_0_var(--color-line)] backdrop-blur-xl" : "bg-cream",
+        open
+          ? "bg-cream"
+          : scrolled
+            ? "bg-cream/80 shadow-[0_1px_0_0_var(--color-line)] backdrop-blur-xl"
+            : "bg-cream",
       )}
     >
       <Container>
@@ -83,17 +88,20 @@ function Nav() {
           </div>
         </nav>
       </Container>
+    </header>
 
+      {/* Rendered outside <header>: its backdrop-filter would otherwise trap this fixed panel inside the header box. */}
       <div
         id="mobile-menu"
+        data-lenis-prevent
         className={cx(
-          "fixed inset-x-0 top-[68px] bottom-0 z-40 bg-cream transition-[opacity,visibility] duration-300 lg:hidden",
+          "fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-cream pt-[92px] transition-[opacity,visibility] duration-300 lg:hidden",
           open ? "visible opacity-100" : "invisible opacity-0",
         )}
         aria-hidden={!open}
         inert={!open}
       >
-        <Container className="flex h-full flex-col justify-between pt-6 pb-10">
+        <Container className="flex min-h-full flex-col justify-between gap-10 pt-2 pb-[max(40px,env(safe-area-inset-bottom))]">
           <ul className="flex flex-col">
             {mainNav.map((item, i) => (
               <li
@@ -122,7 +130,7 @@ function Nav() {
           </div>
         </Container>
       </div>
-    </header>
+    </>
   );
 }
 
