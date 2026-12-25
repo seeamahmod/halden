@@ -3,7 +3,7 @@ import { useEffect } from "react";
 /** Sets document title and meta description per page (text only — no HTML injection). */
 export function usePageMeta(title: string, description?: string) {
   useEffect(() => {
-    document.title = title.includes("Halden") ? title : `${title} — Halden`;
+    document.title = title.startsWith("Halden") ? title : `Halden | ${title}`;
     if (description) {
       let tag = document.querySelector<HTMLMetaElement>('meta[name="description"]');
       if (!tag) {

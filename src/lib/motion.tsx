@@ -91,7 +91,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
  * `speed` follows the Figma annotations ([parallax 0.1] etc.).
  * Positive speed = element drifts slower than the page (classic depth).
  */
-export function useParallax<T extends HTMLElement>(speed: number, opts: { scale?: number; max?: number } = {}) {
+export function useParallax<T extends HTMLElement>(speed: number, opts: { scale?: number; max?: number; up?: boolean } = {}) {
   const ref = useRef<T>(null);
   useEffect(() => {
     const el = ref.current;
@@ -104,10 +104,10 @@ export function useParallax<T extends HTMLElement>(speed: number, opts: { scale?
       const vh = window.innerHeight;
       if (rect.bottom < -200 || rect.top > vh + 200) return;
       const centre = rect.top + rect.height / 2 - vh / 2;
-      const y = Math.max(-max, Math.min(max, -centre * speed));
+      const y = Math.max(-max, Math.min(opts.up ? 0 : max, -centre * speed));
       el.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)${scale !== 1 ? ` scale(${scale})` : ""}`;
     });
-  }, [speed, opts.scale, opts.max]);
+  }, [speed, opts.scale, opts.max, opts.up]);
   return ref;
 }
 
@@ -130,6 +130,9 @@ export function Parallax({ speed, max = 64, className, children, as: Tag = "div"
   );
 }
 
+/** Photos of people hang from their top edge, so the parallax never crops a head. */
+const PEOPLE = /(hero-amara|story-tom|who-|journal-kofi)/;
+
 /**
  * Image that drifts inside its rounded frame. The image is over-scaled so
  * the travel never reveals the frame edge.
@@ -151,8 +154,10 @@ export function ParallaxImage({
   eager?: boolean;
   children?: ReactNode;
 }) {
-  const scale = 1 + Math.min(0.45, speed * 2.4);
-  const ref = useParallax<HTMLImageElement>(speed, { scale });
+  const person = PEOPLE.test(src);
+  const drift = person ? speed * 0.4 : speed;
+  const scale = 1 + Math.min(0.45, drift * 2.4);
+  const ref = useParallax<HTMLImageElement>(drift, { scale, up: person });
   return (
     <div className={`relative overflow-hidden ${className}`}>
       <img
@@ -162,7 +167,7 @@ export function ParallaxImage({
         loading={eager ? "eager" : "lazy"}
         decoding="async"
         fetchPriority={eager ? "high" : "auto"}
-        className={`absolute inset-0 size-full object-cover ${imgClassName}`}
+        className={`absolute inset-0 size-full object-cover ${person ? "origin-top object-top" : ""} ${imgClassName}`}
         style={{ transform: `scale(${scale})` }}
         draggable={false}
       />
